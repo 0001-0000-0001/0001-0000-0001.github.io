@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ColorEnvironment } from 'three/examples/jsm/environments/ColorEnvironment.js';
+import { abs } from 'three/tsl';
 
 /* 
 
@@ -28,7 +29,7 @@ const timer = new THREE.Timer()
 
 // Cubes
 let cubes : THREE.Object3D[] | null = null;
-const numOfCubes = 27;
+let cubePosies : THREE.Vector3[] = [];
 const spacing = 0.75;
 const geoWidth = 0.75;
 const geoHeight = 0.75;
@@ -94,24 +95,23 @@ function main() {
 
 		// Add Cubes
 		const nx = 3, ny = 3, nz = 3;
-		const cubePosies = [];
-
 		for (let x = 0; x < nx; x++) {
 			for (let y = 0; y < ny; y++) {
 				for (let z = 0; z < nz; z++) {
-					cubePosies.push({
-						x: (x - (nx - 1) / 2) * spacing,
-						y: (y - (ny - 1) / 2) * spacing,
-						z: (z - (nz - 1) / 2) * spacing
-					});
+					const pos = new THREE.Vector3(
+						(x - (nx - 1) / 2) * spacing,
+						(y - (ny - 1) / 2) * spacing,
+						(z - (nz - 1) / 2) * spacing
+					);
+					cubePosies.push(pos);
 				}
 			}
 		}
 
 		cubes = [];
-		for (let index = 0; index < numOfCubes; index++) {
+		for (let index = 0; index < cubePosies.length; index++) {
 			const cubePos = cubePosies[index];
-			if (cubePos.x == 0 && cubePos.y == 0 && cubePos.z == 0) continue;
+			console.log(cubePos);
 			const cube = new THREE.Mesh(geometry, material);
 			cube.position.set(cubePos.x, cubePos.y, cubePos.z);
 			scene.add(cube);
@@ -226,16 +226,50 @@ function main() {
 			const hit = centerInter[0];
 			curCube = hit.object;
 			curCubePos = curCube.position;
+
+			if (curCubePos.x == 0.75) {
+				curCube.position.x += 0.25;
+			}
+			else if (curCubePos.x == -0.75) {
+				curCube.position.x -= 0.25;
+			}
+
+			if (curCubePos.y == 0.75) {
+				curCube.position.y += 0.25;
+			}
+			else if (curCubePos.y == -0.75) {
+				curCube.position.y -= 0.25;
+			}
+
+			if (curCubePos.z == 0.75) {
+				curCube.position.z += 0.25;
+			}
+			else if (curCubePos.z == -0.75) {
+				curCube.position.z -= 0.25;
+			}
 		}
+
+		cubes.forEach((cube, index) => {
+			if (cube != curCube) {
+				const resPos = cubePosies[index];
+				// cube.position.set(resPos.x, resPos.y, resPos.z);
+				if (cube.position.distanceToSquared(resPos) > 0.001) {
+					cube.position.lerp(resPos, 0.01);
+				}
+				else {
+					cube.position.copy(resPos);
+				}
+			}
+		});
 
 		// Interaction Ray
-		raycast?.setFromCamera(mousePos, camera);
-		const interac = raycast?.intersectObjects(cubes);
+		// raycast?.setFromCamera(mousePos, camera);
+		// const interac = raycast?.intersectObjects(cubes);
 
-		if (interac != null && interac.length > 0){
-			const hit = interac[0];
-			// console.log("Interac: ", hit);
-		}
+		// if (interac != null && interac.length > 0){
+		// 	const hit = interac[0];
+		// 	// console.log("Interac: ", hit);
+		// }
 		
 		renderer.render(scene, camera);
 
