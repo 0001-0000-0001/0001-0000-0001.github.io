@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ColorEnvironment } from 'three/examples/jsm/environments/ColorEnvironment.js';
-import { abs } from 'three/tsl';
+
+
+// TODO: REFACTOR - Encapsulate parts of init and animate into their own functions.
 
 /* 
 
