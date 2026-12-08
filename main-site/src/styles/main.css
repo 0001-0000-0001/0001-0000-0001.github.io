@@ -85,7 +85,7 @@ body {
   flex-direction: column;
   justify-content: center;
   padding: 20px; }
-  @supports (-webkit-touch-callout: none) {
+  @supports (font: -apple-system-body) {
     .threeContainer {
       position: relative;
       width: 100%;
@@ -95,7 +95,7 @@ body {
 .threeCanvas {
   padding: 20px;
   z-index: 1; }
-  @supports (-webkit-touch-callout: none) {
+  @supports (font: -apple-system-body) {
     .threeCanvas {
       position: relative;
       width: 100%;
