@@ -139,7 +139,7 @@ function main() {
 
 		// On interaction, stop rotation
 		controls?.addEventListener('start', () => {
-			// Stop rotation, create timer, set interaction bool
+			// Stop rotation, update timer, set interaction bool
 			if (controls == null) return;
 			controls.autoRotate = false;
 
@@ -201,8 +201,6 @@ function main() {
 		// Update controls and set light pos to current camera pos
 		if (timer !== null && (!isInteracting) && (currentTime > endTime + waitDuration)){
 			controls.autoRotate = true;
-			// timer.dispose();
-			// timer = null;
 			currentTime = 0;
 			endTime = 0;
 		}
