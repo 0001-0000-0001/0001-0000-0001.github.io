@@ -67,7 +67,6 @@ function main() {
 		}
 		renderer = new THREE.WebGLRenderer({alpha: true, antialias: true, canvas});
 		renderer.setClearColor(0x000000, 0);
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
 		// Camera
 		camera = new THREE.PerspectiveCamera(fov, aspect, near, far);
@@ -140,7 +139,7 @@ function main() {
 
 		// On interaction, stop rotation
 		controls?.addEventListener('start', () => {
-			// Stop rotation, create timer, set interaction bool
+			// Stop rotation, update timer, set interaction bool
 			if (controls == null) return;
 			controls.autoRotate = false;
 
@@ -202,8 +201,6 @@ function main() {
 		// Update controls and set light pos to current camera pos
 		if (timer !== null && (!isInteracting) && (currentTime > endTime + waitDuration)){
 			controls.autoRotate = true;
-			// timer.dispose();
-			// timer = null;
 			currentTime = 0;
 			endTime = 0;
 		}
@@ -259,19 +256,22 @@ function playAnimation(clip : THREE.AnimationClip) {
 */
 
 // Check canvas size against render size
-function resizeRenderToDisplaySize(renderer : THREE.WebGLRenderer, maxPixelCount=3840*2160) {
+function resizeRenderToDisplaySize(renderer : THREE.WebGLRenderer, maxPixelCount = 3840 * 2160) {
 	const canvas = renderer.domElement;
-	const pixelRatio = window.devicePixelRatio;
-	let width  = Math.floor( canvas.clientWidth  * pixelRatio );
-	let height = Math.floor( canvas.clientHeight * pixelRatio );
-	const pixelCount = width * height;
-	const renderScale = pixelCount > maxPixelCount ? Math.sqrt(maxPixelCount / pixelCount) : 1;
-	width = Math.floor(width * renderScale);
-	height = Math.floor(height * renderScale);
+	const pixelRatio = window.devicePixelRatio || 1;
+	renderer.setPixelRatio(pixelRatio);
 
-	const needResize = canvas.width !== width || canvas.height !== height;
+	const cssWidth = canvas.clientWidth;
+	const cssHeight = canvas.clientHeight;
+	const pixelCount = Math.floor(cssWidth * pixelRatio) * Math.floor(cssHeight * pixelRatio);
+	const renderScale = pixelCount > maxPixelCount ? Math.sqrt(maxPixelCount / pixelCount) : 1;
+
+	const targetWidth = Math.floor(cssWidth * pixelRatio * renderScale);
+	const targetHeight = Math.floor(cssHeight * pixelRatio * renderScale);
+
+	const needResize = canvas.width !== targetWidth || canvas.height !== targetHeight;
 	if (needResize) {
-	renderer.setSize(width, height, false);
+	renderer.setSize(targetWidth / pixelRatio, targetHeight / pixelRatio, false);
 	}
 	return needResize;
 }
