@@ -2,8 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ColorEnvironment } from 'three/examples/jsm/environments/ColorEnvironment.js';
 
-
-// TODO: REFACTOR - Encapsulate parts of init and animate into their own functions.
+// TODO: REFACTOR - Encapsulate as Classes
 
 /* 
 
@@ -86,7 +85,6 @@ function main() {
 		scene = new THREE.Scene();
 		const pmremGenerator = new THREE.PMREMGenerator(renderer);
 		scene.environment = pmremGenerator.fromScene(new ColorEnvironment( 0x202020 )).texture;
-
 		
 		// Light
 		light = new THREE.PointLight(lightColor, lightInten);
@@ -94,31 +92,8 @@ function main() {
 
 		scene.add(light);
 
-
 		// Add Cubes
-		const nx = 3, ny = 3, nz = 3;
-		for (let x = 0; x < nx; x++) {
-			for (let y = 0; y < ny; y++) {
-				for (let z = 0; z < nz; z++) {
-					const pos = new THREE.Vector3(
-						(x - (nx - 1) / 2) * spacing,
-						(y - (ny - 1) / 2) * spacing,
-						(z - (nz - 1) / 2) * spacing
-					);
-					cubePosies.push(pos);
-				}
-			}
-		}
-
-		cubes = [];
-		for (let index = 0; index < cubePosies.length; index++) {
-			const cubePos = cubePosies[index];
-			console.log(cubePos);
-			const cube = new THREE.Mesh(geometry, material);
-			cube.position.set(cubePos.x, cubePos.y, cubePos.z);
-			scene.add(cube);
-			cubes.push(cube);
-		}
+		generateCubes(scene);
 
 		// Controls
 		controls = new OrbitControls(camera, renderer.domElement);
@@ -220,58 +195,28 @@ function main() {
 		light?.position.set(camera.position.x, camera.position.y, camera.position.z);
 		light?.rotation.set(camera.rotation.x, camera.rotation.y, camera.rotation.z);
 
+		// TODO: Do I need both of these? 
+		// Interaction and Center? Center ray is good for mobile. 
+		// Mouse is expected for desktop/laptop enviros.
+		// NOTE: Detect platform and enable accordingly?
+
 		// Center Ray for Cube Animations
-		centerRay?.setFromCamera(centerPos, camera);
-		const centerInter = centerRay?.intersectObjects(cubes);
-
-		if (centerInter != null && centerInter.length > 0){
-			const hit = centerInter[0];
-			curCube = hit.object;
-			curCubePos = curCube.position;
-
-			if (curCubePos.x == 0.75) {
-				curCube.position.x += 0.25;
-			}
-			else if (curCubePos.x == -0.75) {
-				curCube.position.x -= 0.25;
-			}
-
-			if (curCubePos.y == 0.75) {
-				curCube.position.y += 0.25;
-			}
-			else if (curCubePos.y == -0.75) {
-				curCube.position.y -= 0.25;
-			}
-
-			if (curCubePos.z == 0.75) {
-				curCube.position.z += 0.25;
-			}
-			else if (curCubePos.z == -0.75) {
-				curCube.position.z -= 0.25;
-			}
-		}
-
-		cubes.forEach((cube, index) => {
-			if (cube != curCube) {
-				const resPos = cubePosies[index];
-				// cube.position.set(resPos.x, resPos.y, resPos.z);
-				if (cube.position.distanceToSquared(resPos) > 0.001) {
-					cube.position.lerp(resPos, 0.01);
-				}
-				else {
-					cube.position.copy(resPos);
-				}
-			}
-		});
+		// centerRay?.setFromCamera(centerPos, camera);
+		// const centerInter = centerRay?.intersectObjects(cubes);
+		// if (centerInter != null && centerInter.length > 0){
+		// 	const hit = centerInter[0];
+		// 	popCube(hit);
+		// }
 
 		// Interaction Ray
-		// raycast?.setFromCamera(mousePos, camera);
-		// const interac = raycast?.intersectObjects(cubes);
+		raycast?.setFromCamera(mousePos, camera);
+		const interac = raycast?.intersectObjects(cubes);
+		if (interac != null && interac.length > 0){
+			const hit = interac[0];
+			popCube(hit);
+		}
 
-		// if (interac != null && interac.length > 0){
-		// 	const hit = interac[0];
-		// 	// console.log("Interac: ", hit);
-		// }
+		resetCubes(cubes);
 		
 		renderer.render(scene, camera);
 
@@ -280,6 +225,85 @@ function main() {
 }
 
 main();
+
+/*
+
+---------------------- Gen Utils -------------------------
+
+*/
+
+function generateCubes(scene : THREE.Scene) {
+	const nx = 3, ny = 3, nz = 3;
+	for (let x = 0; x < nx; x++) {
+		for (let y = 0; y < ny; y++) {
+			for (let z = 0; z < nz; z++) {
+				const pos = new THREE.Vector3(
+					(x - (nx - 1) / 2) * spacing,
+					(y - (ny - 1) / 2) * spacing,
+					(z - (nz - 1) / 2) * spacing
+				);
+				cubePosies.push(pos);
+			}
+		}
+	}
+
+	cubes = [];
+	for (let index = 0; index < cubePosies.length; index++) {
+		const cubePos = cubePosies[index];
+		console.log(cubePos);
+		const cube = new THREE.Mesh(geometry, material);
+		cube.position.set(cubePos.x, cubePos.y, cubePos.z);
+		scene.add(cube);
+		cubes.push(cube);
+	}
+}
+
+
+/*
+
+---------------------- Animation Utils -------------------------
+
+*/
+
+function popCube(hit : THREE.Intersection) {
+	curCube = hit.object;
+	curCubePos = curCube.position;
+
+	if (curCubePos.x == 0.75) {
+		curCube.position.x += 0.25;
+	}
+	else if (curCubePos.x == -0.75) {
+		curCube.position.x -= 0.25;
+	}
+
+	if (curCubePos.y == 0.75) {
+		curCube.position.y += 0.25;
+	}
+	else if (curCubePos.y == -0.75) {
+		curCube.position.y -= 0.25;
+	}
+
+	if (curCubePos.z == 0.75) {
+		curCube.position.z += 0.25;
+	}
+	else if (curCubePos.z == -0.75) {
+		curCube.position.z -= 0.25;
+	}
+}
+
+function resetCubes(cubes : THREE.Object3D[]) {
+	cubes.forEach((cube, index) => {
+	if (cube != curCube) {
+		const resPos = cubePosies[index];
+		if (cube.position.distanceToSquared(resPos) > 0.001) {
+			cube.position.lerp(resPos, 0.01);
+		}
+		else {
+			cube.position.copy(resPos);
+		}
+	}
+});
+}
 
 
 /*
